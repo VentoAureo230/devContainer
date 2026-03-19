@@ -1,0 +1,24 @@
+FROM node:latest
+
+RUN apt-get update && apt-get install -y --no-install-recommend \
+    curl git unzip xz-utils zip ca-certificates gnupg gh \
+    clang cmake ninja-build pkg-config libgtk-3-dev \
+    && rm -rf /var/lib/apt/lists/**
+
+RUN npm install -g @nestjs/cli
+
+WORKDIR /usr/src/app
+
+COPY package.json package-lock.json ./
+
+RUN npm install
+
+# If you use Prisma :
+COPY prisma ./prisma/
+COPY prisma.config.ts ./
+# Don't run npx prisma generate here
+
+EXPOSE 3000
+
+# CMD [ "sh", "-c", "npx prisma generate && npx prisma migrate dev && npx prisma db seed && npm run start" ]
+CMD [ "sh", "-c", "npm run start" ]

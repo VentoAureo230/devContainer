@@ -1,0 +1,38 @@
+{
+    "name": "NestJS + Postgres + PGAdmin",
+    "dockerComposeFile": "compose.yml",
+    "service": "api",
+    "workspaceFolder": "/workspace",
+    "forwardPorts": [5432, 5050, 4200, 3000],
+    "portsAttributes": {
+        "3000": {
+            "label": "NestJS API",
+            "onAutoForward": "notify"
+        },
+        "4200" : {
+            "label": "Angular App",
+            "onAutoForward": "openBrowser" 
+        },
+        "5050" : {
+            "label": "pgAdmin",
+            "onAutoForward": "openBrowser"
+        },
+        "5432" : {
+            "label": "PostgreSQL",
+            "onAutoForward": "notify"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                // Add any extension ID that you want here
+                "github.vscode-github-actions"
+            ]
+        }
+    },
+    "features": {
+        // You can add some features here, mostly CLI stuff
+        // Autocomplete gives you a detailled list of available features
+        "ghcr.io/devcontainers/features/github-cli": {} 
+    }
+}

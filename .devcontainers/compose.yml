@@ -1,0 +1,77 @@
+volumes:
+  postgres-data:
+  pgadmin-data:
+
+networks:
+  app-network:
+
+services:
+  api:
+    build:
+      context: ../{yourapifolder}
+      dockerfile: ../.devcontainer/Dockerfile.api
+    networks:
+      - app-network
+    ports:
+      - "3000:3000"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ../:workspace
+      - ../{yourapifolder}:/user/src/app
+      - /usr/src/app/node_modules
+      - ~/.ssh/config:/root/.ssh/config:ro # This is a specific case, here you can copy your host config if you have aliases that are not the default 'git@github'+
+    environment:
+      NODE_ENV: local
+      PORT: 3000
+      DATABASE_URL: postresql://postgres:postgres@database:5432/database_name?schema=public # Don't enable sslMode
+  backend:
+    build:
+      context: ../{yourbackendfolder}
+      dockerfile: ../.devcontainer/Dockerfile.backend
+    networks:
+      - app-network
+    ports:
+      - "4200:4200"
+    volumes:
+      - ../{yourbackendfolder}:/app
+      - /app/node_modules
+    command: npx ng serve --host 0.0.0.0 --port 4200
+  database:
+    image: postgres:16 # pick the image that you want
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: my_database
+    ports:
+      - "5432:5432"
+
+  pgadmin:
+    image: dpage/pgadmin4:latest # Keep in mind that pgAdmin is well maintained and updates frequently
+    restart: unless-stopped
+    networks:
+      - app-network
+    ports:
+      - "5050:80"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro # To override the default config and init a database at lauch with pgadmin-server.json
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
